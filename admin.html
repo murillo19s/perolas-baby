@@ -1,25 +1,28 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin | Pérolas Baby</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Lobster+Two:ital,wght@0,700;1,700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body class="admin-page">
+<body data-theme="light" class="admin-page">
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="brand">
         <img src="catalogo/imagens/logo.jpg" alt="Logo Pérolas Baby" class="logo" onerror="this.style.display='none'" />
         <div>
-          <h1>Painel da Loja</h1>
+          <h1 class="admin-brand-title">Painel da Loja</h1>
           <p>Pérolas Baby</p>
         </div>
       </div>
       <div class="topbar-actions">
-        <a href="index.html" class="btn btn-outline">Ver catálogo</a>
-        <button id="logoutBtn" class="btn btn-danger hidden">Sair</button>
+        <a href="/" class="btn btn-outline">Ver catálogo</a>
+        <button type="button" id="logoutBtn" class="btn btn-outline hidden">Sair</button>
       </div>
     </div>
   </header>
@@ -30,16 +33,16 @@
       <h2>Entrar no Painel</h2>
       <p class="muted">Acesso restrito para gerenciar os produtos da Pérolas Baby.</p>
       <form id="loginForm" class="form-stack">
-        <label>
-          E-mail
-          <input type="email" id="loginEmail" required placeholder="seu@email.com" />
+        <label class="field">
+          <span class="field-label">E-mail</span>
+          <input type="email" id="loginEmail" required autocomplete="username" placeholder="andreiabatistaduarte@gmail.com" />
         </label>
-        <label>
-          Senha
-          <input type="password" id="loginPassword" required placeholder="••••••••" />
+        <label class="field">
+          <span class="field-label">Senha</span>
+          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••" />
         </label>
         <button type="submit" class="btn btn-gold btn-block" id="loginSubmitBtn">Entrar</button>
-        <p id="loginError" class="error-msg"></p>
+        <p id="loginError" class="error-msg" role="alert"></p>
       </form>
     </section>
 
@@ -50,13 +53,13 @@
         <form id="productForm" class="form-grid">
           <input type="hidden" id="prodId" />
 
-          <label class="full">
-            Nome da peça *
+          <label class="field full">
+            <span class="field-label">Nome da peça *</span>
             <input type="text" id="prodNome" required placeholder="Ex.: Conjunto Floral Rosa" />
           </label>
 
-          <label>
-            Categoria *
+          <label class="field">
+            <span class="field-label">Categoria *</span>
             <select id="prodCategoria" required>
               <option value="Roupinhas">Roupinhas</option>
               <option value="Calçados">Calçados</option>
@@ -64,8 +67,8 @@
             </select>
           </label>
 
-          <label>
-            Gênero *
+          <label class="field">
+            <span class="field-label">Gênero *</span>
             <select id="prodGenero" required>
               <option value="Feminino">Feminino</option>
               <option value="Masculino">Masculino</option>
@@ -73,37 +76,37 @@
             </select>
           </label>
 
-          <label>
-            Preço (R$) *
+          <label class="field">
+            <span class="field-label">Preço (R$) *</span>
             <input type="number" id="prodPreco" step="0.01" min="0" required placeholder="49.90" />
           </label>
 
-          <label>
-            Tamanhos disponíveis
+          <label class="field">
+            <span class="field-label">Tamanhos disponíveis</span>
             <input type="text" id="prodTamanhos" placeholder="Ex.: RN, P, M, G" />
           </label>
 
-          <label class="full">
-            Descrição (opcional)
+          <label class="field full">
+            <span class="field-label">Descrição (opcional)</span>
             <textarea id="prodDescricao" rows="2" placeholder="Tecido, detalhes, cores..."></textarea>
           </label>
 
-          <label class="full">
-            Foto do produto (do celular ou PC)
+          <label class="field full">
+            <span class="field-label">Foto do produto (do celular ou PC)</span>
             <input type="file" id="prodFoto" accept="image/*" />
             <small class="muted">Se estiver editando e não escolher outra foto, a foto atual será mantida.</small>
           </label>
 
           <label class="checkbox-row full">
             <input type="checkbox" id="prodAtivo" checked />
-            Mostrar este produto no catálogo agora
+            <span>Mostrar este produto no catálogo agora</span>
           </label>
 
           <div class="form-actions full">
             <button type="submit" class="btn btn-gold" id="saveProdBtn">Salvar produto</button>
             <button type="button" class="btn btn-outline hidden" id="cancelEditBtn">Cancelar edição</button>
           </div>
-          <p id="formFeedback" class="full feedback-msg"></p>
+          <p id="formFeedback" class="full feedback-msg" role="status"></p>
         </form>
       </div>
 
