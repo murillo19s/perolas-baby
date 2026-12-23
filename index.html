@@ -1,10 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pérolas Baby | Catálogo Online</title>
-  <meta name="description" content="Catálogo online da Pérolas Baby (@perolasbaby8308): roupinhas, calçados e acessórios infantis. Monte sua sacola e finalize pelo WhatsApp." />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -22,66 +21,74 @@
       <div class="topbar-actions">
         <a href="https://instagram.com/perolasbaby8308" target="_blank" rel="noopener" class="btn btn-insta">Instagram</a>
         <a href="https://wa.me/558981440357" target="_blank" rel="noopener" class="btn btn-whats">WhatsApp</a>
+        <button id="themeToggleBtn" type="button" class="btn theme-btn" aria-label="Alternar tema claro e escuro" title="Alternar tema">
+          🌙
+        </button>
       </div>
     </div>
   </header>
 
-  <main class="container">
-    <section class="search-wrap">
-      <input type="search" id="searchInput" placeholder="Buscar roupinha, sapatinho ou acessório..." aria-label="Buscar produtos" />
-    </section>
+  <main class="container main-content">
+    <div class="search-wrap">
+      <input
+        type="search"
+        id="searchInput"
+        class="search-input"
+        placeholder="Buscar roupinha, sapatinho ou acessório..."
+      />
+    </div>
 
     <section class="hero">
-      <span class="badge">Catálogo Oficial</span>
+      <span class="hero-badge">Catálogo Oficial</span>
       <h2>Um mundo de fofura para os pequenos!</h2>
       <p>Roupinhas, calçados e acessórios escolhidos com amor em cada detalhe. Monte sua sacolinha e finalize o pedido direto pelo WhatsApp.</p>
     </section>
 
-    <section class="filters" aria-label="Filtros do catálogo">
-      <div class="filter-group" id="categoriaFilters">
-        <button class="chip active" data-categoria="Todas">Todas</button>
-        <button class="chip" data-categoria="Roupinhas">Roupinhas</button>
-        <button class="chip" data-categoria="Calçados">Calçados</button>
-        <button class="chip" data-categoria="Acessórios">Acessórios</button>
+    <section class="filters">
+      <div id="categoriaFilters" class="chips">
+        <button type="button" class="chip active" data-categoria="Todas">Todas</button>
+        <button type="button" class="chip" data-categoria="Roupinhas">Roupinhas</button>
+        <button type="button" class="chip" data-categoria="Calçados">Calçados</button>
+        <button type="button" class="chip" data-categoria="Acessórios">Acessórios</button>
       </div>
 
-      <div class="filter-group filter-gender" id="generoFilters">
-        <button class="chip chip-sm active" data-genero="Todos">Todos</button>
-        <button class="chip chip-sm" data-genero="Feminino">Feminino</button>
-        <button class="chip chip-sm" data-genero="Masculino">Masculino</button>
-        <button class="chip chip-sm" data-genero="Unissex">Unissex</button>
+      <div id="generoFilters" class="chips">
+        <button type="button" class="chip active" data-genero="Todos">Todos</button>
+        <button type="button" class="chip" data-genero="Feminino">Feminino</button>
+        <button type="button" class="chip" data-genero="Masculino">Masculino</button>
+        <button type="button" class="chip" data-genero="Unissex">Unissex</button>
       </div>
     </section>
 
-    <section id="catalogGrid" class="grid" aria-live="polite">
-      <div class="empty-state">Carregando catálogo...</div>
-    </section>
+    <section id="catalogGrid" class="catalog-grid"></section>
   </main>
 
   <footer class="footer">
-    <p>Pérolas Baby • Siga no Instagram: <strong>@perolasbaby8308</strong></p>
-    <a href="admin.html" class="admin-link">Área da loja</a>
+    <div class="container">
+      <p>Pérolas Baby • Siga no Instagram: <strong>@perolasbaby8308</strong></p>
+      <a href="admin.html" class="footer-link">Área da loja</a>
+    </div>
   </footer>
 
-  <!-- Botão flutuante da sacola -->
-  <button id="cartFloatBtn" class="cart-float" aria-label="Abrir sacola">
-    Sacola <span id="cartCount">0</span>
+  <!-- Botão flutuante da sacolinha -->
+  <button id="cartFloatBtn" type="button" class="cart-float-btn">
+    Sacola <span id="cartCount" class="cart-count">0</span>
   </button>
 
-  <!-- Modal / Drawer da sacola -->
-  <div id="cartOverlay" class="overlay hidden"></div>
-  <aside id="cartDrawer" class="drawer hidden" aria-label="Sacola de compras">
-    <div class="drawer-header">
-      <h3>Sua sacolinha</h3>
-      <button id="closeCartBtn" class="icon-btn" aria-label="Fechar sacola">✕</button>
+  <!-- Overlay e gaveta da sacolinha -->
+  <div id="cartOverlay" class="cart-overlay hidden"></div>
+  <aside id="cartDrawer" class="cart-drawer hidden">
+    <div class="cart-header">
+      <h3>Sua Sacolinha</h3>
+      <button id="closeCartBtn" type="button" class="btn btn-outline">Fechar</button>
     </div>
-    <div id="cartItems" class="drawer-body"></div>
-    <div class="drawer-footer">
+    <div id="cartItems" class="cart-items"></div>
+    <div class="cart-footer">
       <div class="cart-total-row">
         <span>Total estimado:</span>
         <strong id="cartTotal">R$ 0,00</strong>
       </div>
-      <button id="sendWhatsBtn" class="btn btn-whats btn-block">Finalizar pedido no WhatsApp</button>
+      <button id="sendWhatsBtn" type="button" class="btn btn-whats btn-block">Finalizar no WhatsApp</button>
     </div>
   </aside>
 

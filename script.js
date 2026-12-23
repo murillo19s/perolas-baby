@@ -1,6 +1,7 @@
 const SUPABASE_URL = "https://xofnyiuqxniousftzfmm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_-ByQTFIQPUubL2UR5DrqjQ_SQvn7CoT";
 const WHATSAPP_NUMBER = "558981440357";
+const APPS_SCRIPT_WEBAPP_URL = ""; // Opcional: cole aqui a URL /exec do Apps Script
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -68,11 +69,11 @@ function renderProducts() {
 
   grid.innerHTML = items
     .map((p) => {
-      const img = p.imagem || "catalogo/imagens/logo.jpg";
+      const img = p.imagem || "catalogo/imagens/fundo.jpeg";
       return `
         <article class="card">
           <div class="card-img-wrap">
-            <img src="${img}" alt="${escapeHtml(p.nome)}" loading="lazy" onerror="this.src='catalogo/imagens/logo.jpg'" />
+            <img src="${img}" alt="${escapeHtml(p.nome)}" loading="lazy" onerror="this.src='catalogo/imagens/fundo.jpeg'" />
             <span class="tag-gender">${escapeHtml(p.genero || "Unissex")}</span>
           </div>
           <div class="card-body">
@@ -117,7 +118,7 @@ window.addToCart = function (productId) {
       nome: product.nome,
       preco: Number(product.preco),
       tamanhos: product.tamanhos || "A consultar",
-      imagem: product.imagem || "catalogo/imagens/logo.jpg",
+      imagem: product.imagem || "catalogo/imagens/fundo.jpeg",
       qtd: 1,
     });
   }
@@ -151,7 +152,7 @@ function updateCartUI() {
     .map(
       (item) => `
       <div class="cart-item">
-        <img src="${item.imagem}" alt="${escapeHtml(item.nome)}" onerror="this.src='catalogo/imagens/logo.jpg'" />
+        <img src="${item.imagem}" alt="${escapeHtml(item.nome)}" onerror="this.src='catalogo/imagens/fundo.jpeg'" />
         <div class="cart-item-info">
           <strong>${escapeHtml(item.nome)}</strong>
           <span>${formatBRL(item.preco)} • Tam: ${escapeHtml(item.tamanhos)}</span>
@@ -177,6 +178,63 @@ function closeCart() {
   cartOverlay.classList.add("hidden");
 }
 
+function logToAppsScript(payload) {
+  if (!APPS_SCRIPT_WEBAPP_URL) return;
+  const body = JSON.stringify(payload);
+  if (navigator.sendBeacon) {
+    navigator.sendBeacon(APPS_SCRIPT_WEBAPP_URL, body);
+    return;
+  }
+  fetch(APPS_SCRIPT_WEBAPP_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body,
+  }).catch(() => {});
+}
+
+function buildCustomBasketMessage({ baseNome, basePreco, itensEscolhidos, dedicacao }) {
+  const linhasItens = (itensEscolhidos || []).map(
+    (item) =>
+      `  - ${item.qtd || 1}x ${item.nome} (Tam: ${item.tamanhos || "A consultar"}) - ${formatBRL(Number(item.preco || 0) * Number(item.qtd || 1))}`
+  );
+  const subtotalItens = (itensEscolhidos || []).reduce(
+    (acc, i) => acc + Number(i.preco || 0) * Number(i.qtd || 1),
+    0
+  );
+  const total = Number(basePreco || 0) + subtotalItens;
+
+  const mensagem = [
+    "Olá, Pérolas Baby! Quero montar uma *Cesta Personalizada*:",
+    `• Base/Embalagem: ${baseNome} (${formatBRL(basePreco)})`,
+    "• Itens escolhidos:",
+    ...(linhasItens.length ? linhasItens : ["  - A definir com a loja"]),
+    dedicacao ? `• Dedicatória: "${dedicacao}"` : null,
+    `\nTotal estimado: ${formatBRL(total)}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return { mensagem, total };
+}
+
+window.sendBasketToWhatsApp = function (payload) {
+  const { mensagem, total } = buildCustomBasketMessage(payload);
+  logToAppsScript({
+    tipo: "Cesta Personalizada",
+    baseNome: payload.baseNome,
+    basePreco: payload.basePreco,
+    itensEscolhidos: payload.itensEscolhidos,
+    dedicacao: payload.dedicacao,
+    totalEstimado: total,
+    whatsapp: WHATSAPP_NUMBER,
+    mensagem,
+  });
+
+  const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensagem)}`;
+  window.location.href = url;
+};
+
 document.getElementById("cartFloatBtn").addEventListener("click", openCart);
 document.getElementById("closeCartBtn").addEventListener("click", closeCart);
 cartOverlay.addEventListener("click", closeCart);
@@ -194,6 +252,17 @@ document.getElementById("sendWhatsBtn").addEventListener("click", () => {
   const msg = `Olá, Pérolas Baby! Gostaria de fazer este pedido:\n\n${lines.join(
     "\n"
   )}\n\nTotal estimado: ${formatBRL(total)}`;
+
+  logToAppsScript({
+    tipo: "Pedido Sacolinha",
+    baseNome: "",
+    basePreco: 0,
+    itensEscolhidos: cart,
+    dedicacao: "",
+    totalEstimado: total,
+    whatsapp: WHATSAPP_NUMBER,
+    mensagem: msg,
+  });
 
   const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
   window.location.href = url;
@@ -225,6 +294,35 @@ document.querySelectorAll("#generoFilters .chip").forEach((btn) => {
     renderProducts();
   });
 });
+
+/* Alternador de Tema (Sol / Lua) */
+(function initThemeToggle() {
+  const STORAGE_KEY = "perolas_baby_theme";
+  const btn = document.getElementById("themeToggleBtn");
+  const root = document.documentElement;
+
+  function applyTheme(theme) {
+    const safeTheme = theme === "dark" ? "dark" : "light";
+    root.setAttribute("data-theme", safeTheme);
+    localStorage.setItem(STORAGE_KEY, safeTheme);
+    if (btn) {
+      btn.textContent = safeTheme === "dark" ? "☀️" : "🌙";
+      btn.setAttribute(
+        "aria-label",
+        safeTheme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"
+      );
+    }
+  }
+
+  applyTheme(localStorage.getItem(STORAGE_KEY) || "light");
+
+  if (btn) {
+    btn.addEventListener("click", () => {
+      const current = root.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      applyTheme(current === "dark" ? "light" : "dark");
+    });
+  }
+})();
 
 updateCartUI();
 loadCatalog();
