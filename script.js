@@ -182,18 +182,21 @@ document.getElementById("closeCartBtn").addEventListener("click", closeCart);
 cartOverlay.addEventListener("click", closeCart);
 
 document.getElementById("sendWhatsBtn").addEventListener("click", () => {
-  if (!cart.length) return;
+  if (!cart.length) {
+    alert("Sua sacolinha está vazia!");
+    return;
+  }
+
   const lines = cart.map(
-    (i) => `• ${i.qtd}x ${i.nome} (${formatBRL(i.preco * i.qtd)})`
+    (i) => `• ${i.qtd}x ${i.nome} (Tam: ${i.tamanhos}) - ${formatBRL(i.preco * i.qtd)}`
   );
   const total = cart.reduce((acc, i) => acc + i.preco * i.qtd, 0);
   const msg = `Olá, Pérolas Baby! Gostaria de fazer este pedido:\n\n${lines.join(
     "\n"
   )}\n\nTotal estimado: ${formatBRL(total)}`;
-  window.open(
-    `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`,
-    "_blank"
-  );
+
+  const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+  window.location.href = url;
 });
 
 searchInput.addEventListener("input", (e) => {
