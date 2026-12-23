@@ -79,7 +79,7 @@ body::before {
 
 .topbar-inner {
   width: 100%;
-  padding: 14px 12px 14px 4px;
+  padding: 14px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -292,7 +292,9 @@ body::before {
 
 .card-img-wrap {
   position: relative;
+  width: 100%;
   aspect-ratio: 1 / 1;
+  overflow: hidden;
   background: var(--surface-soft);
 }
 
@@ -307,6 +309,7 @@ body::before {
   position: absolute;
   top: 10px;
   right: 10px;
+  z-index: 2;
   padding: 4px 10px;
   border-radius: 999px;
   font-size: 0.75rem;
@@ -529,10 +532,7 @@ body::before {
 }
 
 .cart-overlay.hidden,
-.cart-drawer.hidden {
-  display: none !important;
-}
-
+.cart-drawer.hidden,
 .hidden {
   display: none !important;
 }
@@ -611,70 +611,58 @@ body::before {
   padding: 24px 8px;
 }
 
-@media (max-width: 768px) {
-  .main-content {
-    border-radius: 16px;
-    padding: 16px 14px 28px;
-    margin-top: 10px;
-    margin-bottom: 10px;
-  }
+/* Painel Admin (admin.html) */
+.admin-container {
+  padding-top: 24px;
+  padding-bottom: 40px;
 }
 
-@media (max-width: 560px) {
-  .topbar-inner {
-    flex-wrap: wrap;
-    justify-content: center;
-    padding-right: 4px;
-  }
-
-  .topbar-actions {
-    flex-wrap: wrap;
-    justify-content: center;
-    padding-right: 0;
-  }
-}
-/* Layout limpo para o Painel Admin (admin.html) */
-.admin-wrap,
-.admin-container,
-main.admin-main {
-  width: min(980px, 92vw);
-  margin: 24px auto 40px;
-  padding: 26px 28px;
-  background: #ffffff;
-  border-radius: 22px;
-  box-shadow: 0 12px 32px rgba(44, 36, 41, 0.12);
+.admin-card {
+  background: var(--surface);
   border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 24px 26px;
+  box-shadow: var(--shadow);
+  margin-bottom: 22px;
 }
 
-[data-theme="dark"] .admin-wrap,
-[data-theme="dark"] .admin-container,
-[data-theme="dark"] main.admin-main {
-  background: #1e1a21;
+.login-card {
+  max-width: 440px;
+  margin: 28px auto;
 }
 
-.admin-wrap h2,
-.admin-wrap h3,
-.admin-container h2,
-.admin-container h3 {
-  margin-bottom: 14px;
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 14px;
 }
 
-.admin-wrap form,
-.admin-container form {
+.form-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px 16px;
-  align-items: end;
+  margin-top: 14px;
 }
 
-.admin-wrap input[type="text"],
-.admin-wrap input[type="number"],
-.admin-wrap select,
-.admin-wrap textarea,
-.admin-container input[type="text"],
-.admin-container input[type="number"],
-.admin-container select,
-.admin-container textarea {
+.form-grid .full {
+  grid-column: 1 / -1;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.field input,
+.field select,
+.field textarea {
   width: 100%;
   padding: 10px 12px;
   border-radius: 12px;
@@ -685,26 +673,92 @@ main.admin-main {
   font-size: 0.92rem;
 }
 
-.admin-wrap textarea,
-.admin-container textarea {
-  min-height: 84px;
-  resize: vertical;
+.checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
 }
 
-.topbar .topbar-inner {
-  padding-inline: 16px;
+.form-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
 }
-/* Limita o tamanho das fotos na lista do painel admin */
-#adminProductList img,
-.admin-list img,
-.admin-item img,
-.product-item img,
-.admin-card img,
-main img:not(.logo) {
-  width: 110px;
-  height: 110px;
+
+.list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+
+.error-msg {
+  color: #c62828;
+  font-size: 0.88rem;
+}
+
+.feedback-msg {
+  color: var(--gold-dark);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* Override final: fotos do catálogo em 100% e miniaturas só no admin */
+.catalog-grid .card .card-img-wrap {
+  width: 100% !important;
+  aspect-ratio: 1 / 1 !important;
+}
+
+.catalog-grid .card .card-img-wrap img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover;
+  border-radius: 0;
+  border: none;
+}
+
+.admin-page #adminProductList img {
+  width: 96px !important;
+  height: 96px !important;
   object-fit: cover;
   border-radius: 12px;
-  border: 1px solid var(--border);
-  display: block;
+}
+
+@media (max-width: 768px) {
+  .main-content {
+    border-radius: 16px;
+    padding: 16px 14px 28px;
+    margin-top: 10px;
+    margin-bottom: 10px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-inline: 8px;
+  }
+
+  .topbar-actions {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-right: 0;
+  }
 }

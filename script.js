@@ -199,13 +199,25 @@ function updateCartUI() {
 }
 
 function openCart() {
-  if (cartDrawer) cartDrawer.classList.remove("hidden");
-  if (cartOverlay) cartOverlay.classList.remove("hidden");
+  if (cartDrawer) {
+    cartDrawer.classList.remove("hidden");
+    cartDrawer.style.display = "flex";
+  }
+  if (cartOverlay) {
+    cartOverlay.classList.remove("hidden");
+    cartOverlay.style.display = "block";
+  }
 }
 
 function closeCart() {
-  if (cartDrawer) cartDrawer.classList.add("hidden");
-  if (cartOverlay) cartOverlay.classList.add("hidden");
+  if (cartDrawer) {
+    cartDrawer.classList.add("hidden");
+    cartDrawer.style.display = "none";
+  }
+  if (cartOverlay) {
+    cartOverlay.classList.add("hidden");
+    cartOverlay.style.display = "none";
+  }
 }
 
 function logToAppsScript(payload) {
@@ -275,163 +287,3 @@ document.querySelectorAll("#categoriaFilters .chip").forEach((btn) => {
       .forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     selectedCategoria = btn.dataset.categoria;
-    renderProducts();
-  });
-});
-
-document.querySelectorAll("#generoFilters .chip").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document
-      .querySelectorAll("#generoFilters .chip")
-      .forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    selectedGenero = btn.dataset.genero;
-    renderProducts();
-  });
-});
-
-/* Alternador de Tema (Sol / Lua) */
-(function initThemeToggle() {
-  const STORAGE_KEY = "perolas_baby_theme";
-  const btn = document.getElementById("themeToggleBtn");
-  const root = document.documentElement;
-
-  function applyTheme(theme) {
-    const safeTheme = theme === "dark" ? "dark" : "light";
-    root.setAttribute("data-theme", safeTheme);
-    try {
-      localStorage.setItem(STORAGE_KEY, safeTheme);
-    } catch {}
-    if (btn) {
-      btn.textContent = safeTheme === "dark" ? "☀️" : "🌙";
-      btn.setAttribute(
-        "aria-label",
-        safeTheme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"
-      );
-    }
-  }
-
-  let savedTheme = "light";
-  try {
-    savedTheme = localStorage.getItem(STORAGE_KEY) || "light";
-  } catch {}
-  applyTheme(savedTheme);
-
-  if (btn) {
-    btn.addEventListener("click", () => {
-      const current = root.getAttribute("data-theme") === "dark" ? "dark" : "light";
-      applyTheme(current === "dark" ? "light" : "dark");
-    });
-  }
-})();
-
-/* Cesta Personalizada */
-(function initCustomBasket() {
-  const pickEl = document.getElementById("cestaCatalogPick");
-  const dedInput = document.getElementById("cestaDedicacao");
-  const clearBtn = document.getElementById("cestaClearBtn");
-  const sendBtn = document.getElementById("cestaSendWhatsBtn");
-
-  if (!pickEl || !sendBtn) return;
-
-  let basketItems = [];
-
-  function renderBasketCatalog() {
-    const source = Array.isArray(allProducts) ? allProducts : [];
-    if (!source.length) {
-      pickEl.innerHTML = `<p class="muted">Os itens da cesta aparecerão assim que o catálogo carregar.</p>`;
-      return;
-    }
-
-    pickEl.innerHTML = source
-      .map((p) => {
-        const inBasket = basketItems.find((i) => Number(i.id) === Number(p.id));
-        const qtd = inBasket ? inBasket.qtd : 0;
-        return `
-          <div class="cesta-item-card">
-            <div class="cesta-item-info">
-              <strong>${escapeHtml(p.nome)}</strong>
-              <span class="muted">${escapeHtml(p.tamanhos || "A consultar")}</span>
-            </div>
-            <div class="qty-controls">
-              <button type="button" data-basket-delta="-1" data-id="${p.id}">-</button>
-              <span>${qtd}</span>
-              <button type="button" data-basket-delta="1" data-id="${p.id}">+</button>
-            </div>
-          </div>
-        `;
-      })
-      .join("");
-
-    pickEl.querySelectorAll("button[data-basket-delta]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = Number(btn.dataset.id);
-        const delta = Number(btn.dataset.basketDelta);
-        const prod = allProducts.find((p) => Number(p.id) === id);
-        if (!prod) return;
-
-        const existing = basketItems.find((i) => Number(i.id) === id);
-        if (existing) {
-          existing.qtd += delta;
-          if (existing.qtd <= 0) {
-            basketItems = basketItems.filter((i) => Number(i.id) !== id);
-          }
-        } else if (delta > 0) {
-          basketItems.push({
-            id: prod.id,
-            nome: prod.nome,
-            tamanhos: prod.tamanhos || "A consultar",
-            qtd: 1,
-          });
-        }
-
-        renderBasketCatalog();
-      });
-    });
-  }
-
-  window.onCatalogRendered = renderBasketCatalog;
-
-  if (clearBtn) {
-    clearBtn.addEventListener("click", () => {
-      basketItems = [];
-      if (dedInput) dedInput.value = "";
-      renderBasketCatalog();
-    });
-  }
-
-  sendBtn.addEventListener("click", () => {
-    const dedicacao = dedInput ? dedInput.value.trim() : "";
-    const linhasItens = basketItems.map(
-      (item) => `  - ${item.qtd}x ${item.nome} (Tam: ${item.tamanhos})`
-    );
-
-    const mensagem = [
-      "Olá, Andreia! Quero montar uma *Cesta Personalizada* na Pérolas Baby e combinar a embalagem e os valores com você:",
-      "• Itens da loja:",
-      ...(linhasItens.length ? linhasItens : ["  - A definir com a loja"]),
-      dedicacao ? `• Dedicatória: "${dedicacao}"` : null,
-    ]
-      .filter(Boolean)
-      .join("\n");
-
-    logToAppsScript({
-      tipo: "Cesta Personalizada",
-      baseNome: "A combinar com a Andreia",
-      basePreco: 0,
-      itensEscolhidos: basketItems,
-      dedicacao,
-      totalEstimado: 0,
-      whatsapp: WHATSAPP_NUMBER,
-      mensagem,
-    });
-
-    window.location.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensagem)}`;
-  });
-
-  renderBasketCatalog();
-})();
-
-closeCart();
-updateCartUI();
-loadCatalog();
