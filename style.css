@@ -115,7 +115,7 @@ body {
   background-color: #fbf6f2;
   background-image:
     linear-gradient(rgba(251, 246, 242, 0.72), rgba(251, 246, 242, 0.72)),
-    url("catalogo/imagens/fundo.jpg");
+    url("catalogo/imagens/fundo.jpeg");
   background-size: cover;
   background-position: center top;
   background-repeat: no-repeat;
