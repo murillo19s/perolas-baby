@@ -288,7 +288,7 @@ if (searchInput) {
   });
 }
 
-/* Delegação segura para filtros de categoria e gênero */
+/* Delegação segura para filtros de categoria, gênero e envio da cesta */
 document.addEventListener("click", (e) => {
   const catBtn = e.target.closest("#categoriaFilters .chip, [data-categoria]");
   if (catBtn && catBtn.dataset.categoria) {
@@ -307,6 +307,37 @@ document.addEventListener("click", (e) => {
     genBtn.classList.add("active");
     selectedGenero = genBtn.dataset.genero;
     renderProducts();
+    return;
+  }
+
+  const cestaSendBtn = e.target.closest(
+    "#cestaSendWhatsBtn, [data-cesta-send], .cesta-actions .btn-whats, .cesta-actions .btn-gold"
+  );
+  if (cestaSendBtn && cestaSendBtn.id !== "sendWhatsBtn" && !cestaSendBtn.closest("#cartDrawer")) {
+    e.preventDefault();
+    const dedInput = document.getElementById("cestaDedicacao");
+    const dedicacao = dedInput ? dedInput.value.trim() : "";
+
+    const mensagem = [
+      "Olá, Andreia! Quero montar uma *Cesta Personalizada* na Pérolas Baby e combinar a embalagem e os valores com você:",
+      "• Itens da loja: a combinar com a loja",
+      dedicacao ? `• Dedicatória: "${dedicacao}"` : null,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    logToAppsScript({
+      tipo: "Cesta Personalizada",
+      baseNome: "A combinar com a Andreia",
+      basePreco: 0,
+      itensEscolhidos: [],
+      dedicacao,
+      totalEstimado: 0,
+      whatsapp: WHATSAPP_NUMBER,
+      mensagem,
+    });
+
+    window.location.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensagem)}`;
   }
 });
 
@@ -346,14 +377,11 @@ document.addEventListener("click", (e) => {
   }
 })();
 
-/* Cesta Personalizada */
+/* Cesta Personalizada (área de itens vazia) */
 (function initCustomBasket() {
   const pickEl = document.getElementById("cestaCatalogPick");
   const dedInput = document.getElementById("cestaDedicacao");
   const clearBtn = document.getElementById("cestaClearBtn");
-  const sendBtn =
-    document.getElementById("cestaSendWhatsBtn") ||
-    document.querySelector(".cesta-actions .btn-whats, .cesta-actions .btn-gold");
 
   function renderBasketCatalog() {
     if (pickEl) pickEl.innerHTML = "";
@@ -368,38 +396,7 @@ document.addEventListener("click", (e) => {
     });
   }
 
-  if (sendBtn) {
-    sendBtn.addEventListener("click", (e) => {
-      e.preventDefault();
-      const dedicacao = dedInput ? dedInput.value.trim() : "";
-
-      const mensagem = [
-        "Olá, Andreia! Quero montar uma *Cesta Personalizada* na Pérolas Baby e combinar a embalagem e os valores com você:",
-        "• Itens da loja: a combinar com a loja",
-        dedicacao ? `• Dedicatória: "${dedicacao}"` : null,
-      ]
-        .filter(Boolean)
-        .join("\n");
-
-      logToAppsScript({
-        tipo: "Cesta Personalizada",
-        baseNome: "A combinar com a Andreia",
-        basePreco: 0,
-        itensEscolhidos: [],
-        dedicacao,
-        totalEstimado: 0,
-        whatsapp: WHATSAPP_NUMBER,
-        mensagem,
-      });
-
-      const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensagem)}`;
-      window.location.href = url;
-    });
-  }
-
   renderBasketCatalog();
 })();
 
-closeCart();
-updateCartUI();
-loadCatalog();
+close
