@@ -21,13 +21,19 @@ try {
   cart = [];
 }
 
-const grid = document.getElementById("catalogGrid");
 const searchInput = document.getElementById("searchInput");
 const cartCountEl = document.getElementById("cartCount");
 const cartItemsEl = document.getElementById("cartItems");
 const cartTotalEl = document.getElementById("cartTotal");
 const cartDrawer = document.getElementById("cartDrawer");
 const cartOverlay = document.getElementById("cartOverlay");
+
+function getCatalogGrid() {
+  return (
+    document.getElementById("catalogGrid") ||
+    document.querySelector(".catalog-grid")
+  );
+}
 
 function formatBRL(value) {
   return Number(value || 0).toLocaleString("pt-BR", {
@@ -49,26 +55,49 @@ function normalizeText(value) {
 }
 
 async function loadCatalog() {
-  if (!grid) return;
+  const targetGrid = getCatalogGrid();
 
-  if (!sb) {
-    grid.innerHTML = `<div class="empty-state">Catálogo em modo offline. Fale conosco no WhatsApp!</div>`;
+  if (!targetGrid) {
+    console.error("Elemento #catalogGrid / .catalog-grid não encontrado no index.html");
     return;
   }
 
-  try {
-    const { data, error } = await sb
-      .from("produtos")
-      .select("*")
-      .eq("ativo", true)
-      .order("created_at", { ascending: false });
+  targetGrid.innerHTML = `<div class="empty-state">Carregando produtos...</div>`;
 
-    if (error) throw error;
+  try {
+    let data = null;
+
+    if (sb) {
+      const res = await sb
+        .from("produtos")
+        .select("*")
+        .eq("ativo", true)
+        .order("id", { ascending: false });
+
+      if (!res.error && Array.isArray(res.data)) {
+        data = res.data;
+      }
+    }
+
+    if (!data) {
+      const resp = await fetch(
+        `${SUPABASE_URL}/rest/v1/produtos?select=*&ativo=eq.true&order=id.desc`,
+        {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
+          },
+        }
+      );
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      data = await resp.json();
+    }
+
     allProducts = Array.isArray(data) ? data : [];
-    renderProducts();
+    renderProducts(targetGrid);
   } catch (err) {
     console.error("Erro ao carregar produtos:", err);
-    grid.innerHTML = `<div class="empty-state">Não foi possível carregar os produtos agora. Tente atualizar a página ou fale conosco no WhatsApp.</div>`;
+    targetGrid.innerHTML = `<div class="empty-state">Não foi possível carregar os produtos agora. Fale conosco no WhatsApp!</div>`;
   }
 }
 
@@ -97,17 +126,19 @@ function getFilteredProducts() {
   });
 }
 
-function renderProducts() {
-  if (!grid) return;
+function renderProducts(targetGrid) {
+  const el = targetGrid || getCatalogGrid();
+  if (!el) return;
+
   const items = getFilteredProducts();
 
   if (!items.length) {
-    grid.innerHTML = `<div class="empty-state">Nenhum produto encontrado para esse filtro. Fale conosco no WhatsApp!</div>`;
+    el.innerHTML = `<div class="empty-state">Nenhum produto encontrado para esse filtro. Fale conosco no WhatsApp!</div>`;
     if (typeof window.onCatalogRendered === "function") window.onCatalogRendered();
     return;
   }
 
-  grid.innerHTML = items
+  el.innerHTML = items
     .map((p) => {
       const img = p.imagem || "catalogo/imagens/fundo.jpeg";
       return `
@@ -399,4 +430,14 @@ document.addEventListener("click", (e) => {
   renderBasketCatalog();
 })();
 
-close
+function startApp() {
+  closeCart();
+  updateCartUI();
+  loadCatalog();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", startApp);
+} else {
+  startApp();
+}
