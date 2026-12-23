@@ -61,6 +61,43 @@
     </section>
 
     <section id="catalogGrid" class="catalog-grid"></section>
+    <section id="cestaSection" class="cesta-box" aria-labelledby="cestaTitle">
+      <div class="cesta-header">
+        <div>
+          <span class="hero-badge">Presente Sob Medida</span>
+          <h2 id="cestaTitle">Monte sua Cesta Personalizada</h2>
+          <p class="muted">Escolha a base/embalagem, selecione peças do catálogo, escreva uma dedicatória e envie direto para o WhatsApp.</p>
+        </div>
+        <strong id="cestaTotalPreview" class="cesta-total-badge">R$ 0,00</strong>
+      </div>
+
+      <div class="cesta-steps">
+        <div class="cesta-step">
+          <h3>1. Base / Embalagem</h3>
+          <div id="cestaBases" class="cesta-bases-grid"></div>
+        </div>
+
+        <div class="cesta-step">
+          <h3>2. Itens da loja para a cesta</h3>
+          <div id="cestaCatalogPick" class="cesta-grid"></div>
+        </div>
+
+        <div class="cesta-step">
+          <h3>3. Dedicatória (opcional)</h3>
+          <textarea
+            id="cestaDedicacao"
+            rows="3"
+            maxlength="240"
+            placeholder="Ex.: Que o pequeno venha com muita saúde e amor. Com carinho, Andreia e família."
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="cesta-actions">
+        <button id="cestaClearBtn" type="button" class="btn btn-outline">Limpar cesta</button>
+        <button id="cestaSendWhatsBtn" type="button" class="btn btn-whats">Enviar cesta no WhatsApp</button>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">

@@ -326,3 +326,149 @@ document.querySelectorAll("#generoFilters .chip").forEach((btn) => {
 
 updateCartUI();
 loadCatalog();
+/* Cesta Personalizada */
+(function initCustomBasket() {
+  const BASES = [
+    { id: "caixa-perola", nome: "Caixa Rígida Pérola", preco: 25 },
+    { id: "cesta-vime", nome: "Cesta de Vime com Laço", preco: 38 },
+    { id: "maleta-baby", nome: "Maleta Maternidade Luxo", preco: 52 },
+  ];
+
+  const basesEl = document.getElementById("cestaBases");
+  const pickEl = document.getElementById("cestaCatalogPick");
+  const totalEl = document.getElementById("cestaTotalPreview");
+  const dedInput = document.getElementById("cestaDedicacao");
+  const clearBtn = document.getElementById("cestaClearBtn");
+  const sendBtn = document.getElementById("cestaSendWhatsBtn");
+
+  if (!basesEl || !pickEl || !totalEl || !sendBtn) return;
+
+  let selectedBase = BASES[0];
+  let basketItems = [];
+
+  function calcBasketTotal() {
+    const itensTotal = basketItems.reduce(
+      (acc, i) => acc + Number(i.preco || 0) * Number(i.qtd || 1),
+      0
+    );
+    return Number(selectedBase?.preco || 0) + itensTotal;
+  }
+
+  function renderBasketSummary() {
+    totalEl.textContent = formatBRL(calcBasketTotal());
+  }
+
+  function renderBases() {
+    basesEl.innerHTML = BASES.map((base) => {
+      const active = selectedBase && selectedBase.id === base.id ? "active" : "";
+      return `
+        <button type="button" class="cesta-base-card ${active}" data-base-id="${base.id}">
+          <span class="cesta-item-info">
+            <strong>${escapeHtml(base.nome)}</strong>
+            <span class="muted">Base / embalagem</span>
+          </span>
+          <strong>${formatBRL(base.preco)}</strong>
+        </button>
+      `;
+    }).join("");
+
+    basesEl.querySelectorAll(".cesta-base-card").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const found = BASES.find((b) => b.id === btn.dataset.baseId);
+        if (found) {
+          selectedBase = found;
+          renderBases();
+          renderBasketSummary();
+        }
+      });
+    });
+  }
+
+  function renderBasketCatalog() {
+    const source = Array.isArray(allProducts) ? allProducts : [];
+    if (!source.length) {
+      pickEl.innerHTML = `<p class="muted">Os itens da cesta aparecerão assim que o catálogo carregar.</p>`;
+      return;
+    }
+
+    pickEl.innerHTML = source
+      .map((p) => {
+        const inBasket = basketItems.find((i) => i.id === p.id);
+        const qtd = inBasket ? inBasket.qtd : 0;
+        return `
+          <div class="cesta-item-card">
+            <div class="cesta-item-info">
+              <strong>${escapeHtml(p.nome)}</strong>
+              <span class="muted">${formatBRL(p.preco)} • ${escapeHtml(p.tamanhos || "A consultar")}</span>
+            </div>
+            <div class="qty-controls">
+              <button type="button" data-basket-delta="-1" data-id="${p.id}">-</button>
+              <span>${qtd}</span>
+              <button type="button" data-basket-delta="1" data-id="${p.id}">+</button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    pickEl.querySelectorAll("button[data-basket-delta]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = Number(btn.dataset.id);
+        const delta = Number(btn.dataset.basketDelta);
+        const prod = allProducts.find((p) => Number(p.id) === id);
+        if (!prod) return;
+
+        const existing = basketItems.find((i) => Number(i.id) === id);
+        if (existing) {
+          existing.qtd += delta;
+          if (existing.qtd <= 0) {
+            basketItems = basketItems.filter((i) => Number(i.id) !== id);
+          }
+        } else if (delta > 0) {
+          basketItems.push({
+            id: prod.id,
+            nome: prod.nome,
+            preco: Number(prod.preco),
+            tamanhos: prod.tamanhos || "A consultar",
+            qtd: 1,
+          });
+        }
+
+        renderBasketCatalog();
+        renderBasketSummary();
+      });
+    });
+  }
+
+  const originalRenderProducts = window.renderProducts;
+  if (typeof originalRenderProducts === "function") {
+    window.renderProducts = function () {
+      originalRenderProducts();
+      renderBasketCatalog();
+    };
+  }
+
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      selectedBase = BASES[0];
+      basketItems = [];
+      if (dedInput) dedInput.value = "";
+      renderBases();
+      renderBasketCatalog();
+      renderBasketSummary();
+    });
+  }
+
+  sendBtn.addEventListener("click", () => {
+    window.sendBasketToWhatsApp({
+      baseNome: selectedBase.nome,
+      basePreco: selectedBase.preco,
+      itensEscolhidos: basketItems,
+      dedicacao: dedInput ? dedInput.value.trim() : "",
+    });
+  });
+
+  renderBases();
+  renderBasketCatalog();
+  renderBasketSummary();
+})();

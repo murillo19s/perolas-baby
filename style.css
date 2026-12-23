@@ -220,3 +220,93 @@ html[data-theme="dark"] body.admin-body {
 @media (max-width: 640px) {
   .form-grid { grid-template-columns: 1fr; }
 }
+/* Cesta Personalizada */
+.cesta-box {
+  margin: 28px auto 32px;
+  padding: 22px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(6px);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cesta-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.cesta-header h2 {
+  margin: 6px 0 4px;
+  font-size: 1.35rem;
+}
+
+.cesta-total-badge {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  color: var(--gold-dark);
+  font-size: 1rem;
+}
+
+.cesta-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.cesta-step h3 {
+  font-size: 1rem;
+  margin-bottom: 10px;
+}
+
+.cesta-bases-grid,
+.cesta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.cesta-base-card,
+.cesta-item-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+
+.cesta-base-card {
+  cursor: pointer;
+  text-align: left;
+  color: var(--text);
+}
+
+.cesta-base-card.active {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(198, 156, 79, 0.28);
+}
+
+.cesta-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.88rem;
+}
+
+.cesta-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
