@@ -1,120 +1,88 @@
-let WHATSAPP_NUMBER = "558981440357";
-let PRODUCTS = [];
+const SUPABASE_URL = "https://xofnyiuqxniousftzfmm.supabase.co";
+const SUPABASE_KEY = "sb_publishable_-ByQTFIQPUubL2UR5DrqjQ_SQvn7CoT";
+const WHATSAPP_NUMBER = "558981440357";
 
-let activeCategory = "Todos";
-let searchTerm = "";
-let bag = [];
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const catalogEl = document.getElementById("catalog");
+let allProducts = [];
+let selectedCategoria = "Todas";
+let selectedGenero = "Todos";
+let searchQuery = "";
+let cart = JSON.parse(localStorage.getItem("perolas_baby_cart") || "[]");
+
+const grid = document.getElementById("catalogGrid");
 const searchInput = document.getElementById("searchInput");
-const filterBtns = document.querySelectorAll(".filter-btn");
-const bagFab = document.getElementById("bagFab");
-const bagCount = document.getElementById("bagCount");
-const overlay = document.getElementById("overlay");
-const closeBag = document.getElementById("closeBag");
-const bagItemsEl = document.getElementById("bagItems");
-const bagTotalEl = document.getElementById("bagTotal");
-const checkoutBtn = document.getElementById("checkoutBtn");
-
-const CATEGORY_BG = {
-  Roupinhas: "linear-gradient(135deg, #fde8ec, #f9f1dc)",
-  Calçados: "linear-gradient(135deg, #fdf0d5, #fae3e7)",
-  Acessórios: "linear-gradient(135deg, #f7f0e2, #e9f5fe)"
-};
+const cartCountEl = document.getElementById("cartCount");
+const cartItemsEl = document.getElementById("cartItems");
+const cartTotalEl = document.getElementById("cartTotal");
+const cartDrawer = document.getElementById("cartDrawer");
+const cartOverlay = document.getElementById("cartOverlay");
 
 function formatBRL(value) {
   return Number(value || 0).toLocaleString("pt-BR", {
     style: "currency",
-    currency: "BRL"
+    currency: "BRL",
   });
 }
 
 async function loadCatalog() {
   try {
-    const response = await fetch("catalogo/produtos.json", { cache: "no-store" });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const { data, error } = await sb
+      .from("produtos")
+      .select("*")
+      .eq("ativo", true)
+      .order("created_at", { ascending: false });
 
-    const rawText = await response.text();
-    const cleanText = rawText.replace(/^\uFEFF/, "").trim();
-    const data = JSON.parse(cleanText);
-
-    if (data.whatsapp) WHATSAPP_NUMBER = String(data.whatsapp).replace(/\D/g, "");
-
-    const rawItems = Array.isArray(data.itens) ? data.itens : [];
-    PRODUCTS = rawItems.filter((item) => item && String(item.nome || "").trim() !== "");
-
-    renderCatalog();
+    if (error) throw error;
+    allProducts = data || [];
+    renderProducts();
   } catch (err) {
-    console.error("Erro ao carregar catálogo:", err);
-    catalogEl.innerHTML =
-      `<div class="empty-state">Não foi possível carregar o catálogo agora. Abra com o Live Server no VS Code.</div>`;
+    console.error("Erro ao carregar produtos:", err);
+    grid.innerHTML = `<div class="empty-state">Não foi possível carregar os produtos agora. Tente atualizar a página ou fale conosco no WhatsApp.</div>`;
   }
 }
 
-function renderMedia(product) {
-  const bg = CATEGORY_BG[product.categoria] || "linear-gradient(135deg, #fdf4f6, #f6eedc)";
-  const imgSrc = String(product.imagem || "").trim();
-
-  if (imgSrc) {
-    return `
-      <div class="card-img" style="background: ${bg}">
-        <span class="cat-tag">${product.categoria || "Catálogo"}</span>
-        <img
-          src="${imgSrc}"
-          alt="${product.nome}"
-          onerror="this.replaceWith(Object.assign(document.createElement('span'), { className: 'no-photo', textContent: 'Sem foto' }))"
-        />
-      </div>
-    `;
-  }
-
-  return `
-    <div class="card-img" style="background: ${bg}">
-      <span class="cat-tag">${product.categoria || "Catálogo"}</span>
-      <span class="no-photo">Sem foto</span>
-    </div>
-  `;
-}
-
-function renderCatalog() {
-  if (PRODUCTS.length === 0) {
-    catalogEl.innerHTML =
-      `<div class="empty-state">Em breve novos produtos por aqui. Fale conosco no WhatsApp!</div>`;
-    return;
-  }
-
-  const filtered = PRODUCTS.filter((p) => {
-    const matchCat = activeCategory === "Todos" || p.categoria === activeCategory;
-    const nome = String(p.nome || "").toLowerCase();
-    const desc = String(p.descricao || "").toLowerCase();
-    const matchSearch = nome.includes(searchTerm) || desc.includes(searchTerm);
-    return matchCat && matchSearch;
+function getFilteredProducts() {
+  return allProducts.filter((p) => {
+    const matchCat =
+      selectedCategoria === "Todas" || p.categoria === selectedCategoria;
+    const matchGen =
+      selectedGenero === "Todos" || (p.genero || "Unissex") === selectedGenero;
+    const q = searchQuery.trim().toLowerCase();
+    const matchSearch =
+      !q ||
+      (p.nome || "").toLowerCase().includes(q) ||
+      (p.descricao || "").toLowerCase().includes(q) ||
+      (p.categoria || "").toLowerCase().includes(q) ||
+      (p.genero || "").toLowerCase().includes(q);
+    return matchCat && matchGen && matchSearch;
   });
+}
 
-  if (filtered.length === 0) {
-    catalogEl.innerHTML = `<div class="empty-state">Nenhum produto encontrado para essa busca.</div>`;
+function renderProducts() {
+  const items = getFilteredProducts();
+  if (!items.length) {
+    grid.innerHTML = `<div class="empty-state">Nenhum produto encontrado para esse filtro. Fale conosco no WhatsApp!</div>`;
     return;
   }
 
-  catalogEl.innerHTML = filtered
+  grid.innerHTML = items
     .map((p) => {
-      const preco = Number(p.preco || 0);
-      const directMsg = encodeURIComponent(
-        `Olá, Pérolas Baby! Tenho interesse no produto: ${p.nome} (${formatBRL(preco)}). Está disponível?`
-      );
+      const img = p.imagem || "catalogo/imagens/logo.jpg";
       return `
         <article class="card">
-          ${renderMedia(p)}
+          <div class="card-img-wrap">
+            <img src="${img}" alt="${escapeHtml(p.nome)}" loading="lazy" onerror="this.src='catalogo/imagens/logo.jpg'" />
+            <span class="tag-gender">${escapeHtml(p.genero || "Unissex")}</span>
+          </div>
           <div class="card-body">
-            <h3 class="card-title">${p.nome}</h3>
-            <p class="card-desc">${p.descricao || ""}</p>
-            <div class="card-sizes">Tamanhos: ${p.tamanhos || "A consultar"}</div>
-            <div class="card-price">${formatBRL(preco)}</div>
-            <div class="card-actions">
-              <button class="btn-add" onclick="addToBag(${p.id})">+ Adicionar à Sacola</button>
-              <a class="btn-direct" href="https://wa.me/${WHATSAPP_NUMBER}?text=${directMsg}" target="_blank" rel="noopener noreferrer">
-                Pedir no WhatsApp
-              </a>
+            <span class="card-cat">${escapeHtml(p.categoria)}</span>
+            <h3 class="card-title">${escapeHtml(p.nome)}</h3>
+            ${p.descricao ? `<p class="card-desc">${escapeHtml(p.descricao)}</p>` : ""}
+            <p class="card-sizes">Tamanhos: <strong>${escapeHtml(p.tamanhos || "A consultar")}</strong></p>
+            <div class="card-footer">
+              <strong class="card-price">${formatBRL(p.preco)}</strong>
+              <button class="btn btn-gold" onclick="addToCart(${p.id})">Adicionar</button>
             </div>
           </div>
         </article>
@@ -123,51 +91,75 @@ function renderCatalog() {
     .join("");
 }
 
-function addToBag(id) {
-  const existing = bag.find((item) => item.id === id);
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function saveCart() {
+  localStorage.setItem("perolas_baby_cart", JSON.stringify(cart));
+  updateCartUI();
+}
+
+window.addToCart = function (productId) {
+  const product = allProducts.find((p) => p.id === productId);
+  if (!product) return;
+
+  const existing = cart.find((item) => item.id === productId);
   if (existing) {
-    existing.qty += 1;
+    existing.qtd += 1;
   } else {
-    const prod = PRODUCTS.find((p) => p.id === id);
-    if (prod) bag.push({ ...prod, preco: Number(prod.preco || 0), qty: 1 });
+    cart.push({
+      id: product.id,
+      nome: product.nome,
+      preco: Number(product.preco),
+      tamanhos: product.tamanhos || "A consultar",
+      imagem: product.imagem || "catalogo/imagens/logo.jpg",
+      qtd: 1,
+    });
   }
-  updateBagUI();
-}
+  saveCart();
+  openCart();
+};
 
-function changeQty(id, delta) {
-  const item = bag.find((i) => i.id === id);
+window.changeQty = function (productId, delta) {
+  const item = cart.find((i) => i.id === productId);
   if (!item) return;
-  item.qty += delta;
-  if (item.qty <= 0) {
-    bag = bag.filter((i) => i.id !== id);
+  item.qtd += delta;
+  if (item.qtd <= 0) {
+    cart = cart.filter((i) => i.id !== productId);
   }
-  updateBagUI();
-}
+  saveCart();
+};
 
-function updateBagUI() {
-  const totalItems = bag.reduce((sum, item) => sum + item.qty, 0);
-  const totalValue = bag.reduce((sum, item) => sum + item.preco * item.qty, 0);
+function updateCartUI() {
+  const totalQtd = cart.reduce((acc, i) => acc + i.qtd, 0);
+  const totalPrice = cart.reduce((acc, i) => acc + i.preco * i.qtd, 0);
 
-  bagCount.textContent = totalItems;
-  bagTotalEl.textContent = formatBRL(totalValue);
+  cartCountEl.textContent = totalQtd;
+  cartTotalEl.textContent = formatBRL(totalPrice);
 
-  if (bag.length === 0) {
-    bagItemsEl.innerHTML = `<p class="bag-empty">Sua sacolinha está vazia.</p>`;
+  if (!cart.length) {
+    cartItemsEl.innerHTML = `<p class="empty-cart">Sua sacolinha está vazia.</p>`;
     return;
   }
 
-  bagItemsEl.innerHTML = bag
+  cartItemsEl.innerHTML = cart
     .map(
       (item) => `
-      <div class="bag-item">
-        <div class="bag-item-info">
-          <strong>${item.nome}</strong>
-          <span>${formatBRL(item.preco)} cada</span>
-        </div>
-        <div class="qty-controls">
-          <button class="qty-btn" onclick="changeQty(${item.id}, -1)">-</button>
-          <strong>${item.qty}</strong>
-          <button class="qty-btn" onclick="changeQty(${item.id}, 1)">+</button>
+      <div class="cart-item">
+        <img src="${item.imagem}" alt="${escapeHtml(item.nome)}" onerror="this.src='catalogo/imagens/logo.jpg'" />
+        <div class="cart-item-info">
+          <strong>${escapeHtml(item.nome)}</strong>
+          <span>${formatBRL(item.preco)} • Tam: ${escapeHtml(item.tamanhos)}</span>
+          <div class="qty-controls">
+            <button onclick="changeQty(${item.id}, -1)">-</button>
+            <span>${item.qtd}</span>
+            <button onclick="changeQty(${item.id}, 1)">+</button>
+          </div>
         </div>
       </div>
     `
@@ -175,40 +167,61 @@ function updateBagUI() {
     .join("");
 }
 
-filterBtns.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    filterBtns.forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    activeCategory = btn.dataset.cat;
-    renderCatalog();
-  });
+function openCart() {
+  cartDrawer.classList.remove("hidden");
+  cartOverlay.classList.remove("hidden");
+}
+
+function closeCart() {
+  cartDrawer.classList.add("hidden");
+  cartOverlay.classList.add("hidden");
+}
+
+document.getElementById("cartFloatBtn").addEventListener("click", openCart);
+document.getElementById("closeCartBtn").addEventListener("click", closeCart);
+cartOverlay.addEventListener("click", closeCart);
+
+document.getElementById("sendWhatsBtn").addEventListener("click", () => {
+  if (!cart.length) return;
+  const lines = cart.map(
+    (i) => `• ${i.qtd}x ${i.nome} (${formatBRL(i.preco * i.qtd)})`
+  );
+  const total = cart.reduce((acc, i) => acc + i.preco * i.qtd, 0);
+  const msg = `Olá, Pérolas Baby! Gostaria de fazer este pedido:\n\n${lines.join(
+    "\n"
+  )}\n\nTotal estimado: ${formatBRL(total)}`;
+  window.open(
+    `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`,
+    "_blank"
+  );
 });
 
 searchInput.addEventListener("input", (e) => {
-  searchTerm = e.target.value.trim().toLowerCase();
-  renderCatalog();
+  searchQuery = e.target.value;
+  renderProducts();
 });
 
-bagFab.addEventListener("click", () => overlay.classList.add("open"));
-closeBag.addEventListener("click", () => overlay.classList.remove("open"));
-overlay.addEventListener("click", (e) => {
-  if (e.target === overlay) overlay.classList.remove("open");
+document.querySelectorAll("#categoriaFilters .chip").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document
+      .querySelectorAll("#categoriaFilters .chip")
+      .forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    selectedCategoria = btn.dataset.categoria;
+    renderProducts();
+  });
 });
 
-checkoutBtn.addEventListener("click", () => {
-  if (bag.length === 0) return;
-  const lines = bag.map(
-    (i) => `• ${i.qty}x ${i.nome} (${formatBRL(i.preco * i.qty)})`
-  );
-  const total = bag.reduce((sum, i) => sum + i.preco * i.qty, 0);
-  const message =
-    `Olá, Pérolas Baby! Gostaria de fazer um pedido pelo catálogo:\n\n` +
-    lines.join("\n") +
-    `\n\n*Total estimado:* ${formatBRL(total)}`;
-
-  const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
-  window.open(url, "_blank", "noopener,noreferrer");
+document.querySelectorAll("#generoFilters .chip").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document
+      .querySelectorAll("#generoFilters .chip")
+      .forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    selectedGenero = btn.dataset.genero;
+    renderProducts();
+  });
 });
 
+updateCartUI();
 loadCatalog();
-updateBagUI();

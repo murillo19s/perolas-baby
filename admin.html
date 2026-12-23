@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin | Pérolas Baby</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="admin-body">
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <img src="catalogo/imagens/logo.jpg" alt="Logo Pérolas Baby" class="logo" onerror="this.style.display='none'" />
+        <div>
+          <h1>Painel da Loja</h1>
+          <p>Pérolas Baby</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a href="index.html" class="btn btn-outline">Ver catálogo</a>
+        <button id="logoutBtn" class="btn btn-danger hidden">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container admin-container">
+    <!-- Tela de login -->
+    <section id="loginSection" class="admin-card login-card">
+      <h2>Entrar no Painel</h2>
+      <p class="muted">Acesso restrito para gerenciar os produtos da Pérolas Baby.</p>
+      <form id="loginForm" class="form-stack">
+        <label>
+          E-mail
+          <input type="email" id="loginEmail" required placeholder="seu@email.com" />
+        </label>
+        <label>
+          Senha
+          <input type="password" id="loginPassword" required placeholder="••••••••" />
+        </label>
+        <button type="submit" class="btn btn-gold btn-block" id="loginSubmitBtn">Entrar</button>
+        <p id="loginError" class="error-msg"></p>
+      </form>
+    </section>
+
+    <!-- Área autenticada -->
+    <section id="panelSection" class="hidden">
+      <div class="admin-card">
+        <h2 id="formTitle">Cadastrar novo produto</h2>
+        <form id="productForm" class="form-grid">
+          <input type="hidden" id="prodId" />
+
+          <label class="full">
+            Nome da peça *
+            <input type="text" id="prodNome" required placeholder="Ex.: Conjunto Floral Rosa" />
+          </label>
+
+          <label>
+            Categoria *
+            <select id="prodCategoria" required>
+              <option value="Roupinhas">Roupinhas</option>
+              <option value="Calçados">Calçados</option>
+              <option value="Acessórios">Acessórios</option>
+            </select>
+          </label>
+
+          <label>
+            Gênero *
+            <select id="prodGenero" required>
+              <option value="Feminino">Feminino</option>
+              <option value="Masculino">Masculino</option>
+              <option value="Unissex">Unissex</option>
+            </select>
+          </label>
+
+          <label>
+            Preço (R$) *
+            <input type="number" id="prodPreco" step="0.01" min="0" required placeholder="49.90" />
+          </label>
+
+          <label>
+            Tamanhos disponíveis
+            <input type="text" id="prodTamanhos" placeholder="Ex.: RN, P, M, G" />
+          </label>
+
+          <label class="full">
+            Descrição (opcional)
+            <textarea id="prodDescricao" rows="2" placeholder="Tecido, detalhes, cores..."></textarea>
+          </label>
+
+          <label class="full">
+            Foto do produto (do celular ou PC)
+            <input type="file" id="prodFoto" accept="image/*" />
+            <small class="muted">Se estiver editando e não escolher outra foto, a foto atual será mantida.</small>
+          </label>
+
+          <label class="checkbox-row full">
+            <input type="checkbox" id="prodAtivo" checked />
+            Mostrar este produto no catálogo agora
+          </label>
+
+          <div class="form-actions full">
+            <button type="submit" class="btn btn-gold" id="saveProdBtn">Salvar produto</button>
+            <button type="button" class="btn btn-outline hidden" id="cancelEditBtn">Cancelar edição</button>
+          </div>
+          <p id="formFeedback" class="full feedback-msg"></p>
+        </form>
+      </div>
+
+      <div class="admin-card">
+        <div class="list-header">
+          <h2>Produtos cadastrados</h2>
+          <span id="totalProdsBadge" class="badge">0 itens</span>
+        </div>
+        <div id="adminProductList" class="admin-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="admin.js"></script>
+</body>
+</html>
