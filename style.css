@@ -310,3 +310,45 @@ html[data-theme="dark"] body.admin-body {
   gap: 10px;
   flex-wrap: wrap;
 }
+/* Retoque no cabeçalho e botão Sol/Lua */
+.topbar {
+  overflow-x: clip;
+}
+
+.topbar-inner {
+  width: 100%;
+  padding: 14px 4px;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  padding-right: 2px;
+}
+
+.theme-btn {
+  min-width: 42px;
+  height: 38px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+@media (max-width: 560px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .topbar-actions {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-right: 0;
+  }
+}
