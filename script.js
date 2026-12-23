@@ -287,3 +287,6 @@ document.querySelectorAll("#categoriaFilters .chip").forEach((btn) => {
       .forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     selectedCategoria = btn.dataset.categoria;
+    renderProducts();
+  });
+});
