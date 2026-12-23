@@ -110,3 +110,33 @@ input[type="text"], input[type="email"], input[type="password"], input[type="num
 @media (max-width: 640px) {
   .form-grid { grid-template-columns: 1fr; }
 }
+/* Fundo decorativo sem quebrar o layout atual */
+body {
+  background-color: #fbf6f2;
+  background-image:
+    linear-gradient(rgba(251, 246, 242, 0.72), rgba(251, 246, 242, 0.72)),
+    url("catalogo/imagens/fundo.jpg");
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+body.admin-page,
+body.admin-body {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.92)),
+    url("catalogo/imagens/fundo.jpg");
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+@media (max-width: 768px) {
+  body,
+  body.admin-page,
+  body.admin-body {
+    background-attachment: scroll;
+  }
+}
