@@ -1,7 +1,7 @@
 const SUPABASE_URL = "https://xofnyiuqxniousftzfmm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_-ByQTFIQPUubL2UR5DrqjQ_SQvn7CoT";
 const WHATSAPP_NUMBER = "558981440357";
-const APPS_SCRIPT_WEBAPP_URL = ""; // Opcional: cole aqui a URL /exec do Apps Script
+const APPS_SCRIPT_WEBAPP_URL = "";
 
 const sb =
   window.supabase && typeof window.supabase.createClient === "function"
@@ -44,6 +44,10 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
+function normalizeText(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
 async function loadCatalog() {
   if (!grid) return;
 
@@ -69,18 +73,26 @@ async function loadCatalog() {
 }
 
 function getFilteredProducts() {
+  const q = normalizeText(searchQuery);
   return allProducts.filter((p) => {
+    const cat = normalizeText(p.categoria);
+    const gen = normalizeText(p.genero || "Unissex");
+
     const matchCat =
-      selectedCategoria === "Todas" || p.categoria === selectedCategoria;
+      normalizeText(selectedCategoria) === "todas" ||
+      cat === normalizeText(selectedCategoria);
+
     const matchGen =
-      selectedGenero === "Todos" || (p.genero || "Unissex") === selectedGenero;
-    const q = searchQuery.trim().toLowerCase();
+      normalizeText(selectedGenero) === "todos" ||
+      gen === normalizeText(selectedGenero);
+
     const matchSearch =
       !q ||
-      (p.nome || "").toLowerCase().includes(q) ||
-      (p.descricao || "").toLowerCase().includes(q) ||
-      (p.categoria || "").toLowerCase().includes(q) ||
-      (p.genero || "").toLowerCase().includes(q);
+      normalizeText(p.nome).includes(q) ||
+      normalizeText(p.descricao).includes(q) ||
+      cat.includes(q) ||
+      gen.includes(q);
+
     return matchCat && matchGen && matchSearch;
   });
 }
@@ -91,9 +103,7 @@ function renderProducts() {
 
   if (!items.length) {
     grid.innerHTML = `<div class="empty-state">Nenhum produto encontrado para esse filtro. Fale conosco no WhatsApp!</div>`;
-    if (typeof window.onCatalogRendered === "function") {
-      window.onCatalogRendered();
-    }
+    if (typeof window.onCatalogRendered === "function") window.onCatalogRendered();
     return;
   }
 
@@ -121,9 +131,7 @@ function renderProducts() {
     })
     .join("");
 
-  if (typeof window.onCatalogRendered === "function") {
-    window.onCatalogRendered();
-  }
+  if (typeof window.onCatalogRendered === "function") window.onCatalogRendered();
 }
 
 function saveCart() {
@@ -269,7 +277,7 @@ if (sendWhatsBtn) {
       mensagem: msg,
     });
 
-    window.location.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
   });
 }
 
@@ -280,13 +288,119 @@ if (searchInput) {
   });
 }
 
-document.querySelectorAll("#categoriaFilters .chip").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document
-      .querySelectorAll("#categoriaFilters .chip")
-      .forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    selectedCategoria = btn.dataset.categoria;
+/* Delegação segura para filtros de categoria e gênero */
+document.addEventListener("click", (e) => {
+  const catBtn = e.target.closest("#categoriaFilters .chip, [data-categoria]");
+  if (catBtn && catBtn.dataset.categoria) {
+    const group = catBtn.closest("#categoriaFilters") || catBtn.parentElement;
+    if (group) group.querySelectorAll(".chip").forEach((b) => b.classList.remove("active"));
+    catBtn.classList.add("active");
+    selectedCategoria = catBtn.dataset.categoria;
     renderProducts();
-  });
+    return;
+  }
+
+  const genBtn = e.target.closest("#generoFilters .chip, [data-genero]");
+  if (genBtn && genBtn.dataset.genero) {
+    const group = genBtn.closest("#generoFilters") || genBtn.parentElement;
+    if (group) group.querySelectorAll(".chip").forEach((b) => b.classList.remove("active"));
+    genBtn.classList.add("active");
+    selectedGenero = genBtn.dataset.genero;
+    renderProducts();
+  }
 });
+
+/* Alternador de Tema (Sol / Lua) */
+(function initThemeToggle() {
+  const STORAGE_KEY = "perolas_baby_theme";
+  const btn = document.getElementById("themeToggleBtn");
+  const root = document.documentElement;
+
+  function applyTheme(theme) {
+    const safeTheme = theme === "dark" ? "dark" : "light";
+    root.setAttribute("data-theme", safeTheme);
+    document.body.setAttribute("data-theme", safeTheme);
+    try {
+      localStorage.setItem(STORAGE_KEY, safeTheme);
+    } catch {}
+    if (btn) {
+      btn.textContent = safeTheme === "dark" ? "☀️" : "🌙";
+      btn.setAttribute(
+        "aria-label",
+        safeTheme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"
+      );
+    }
+  }
+
+  let savedTheme = "light";
+  try {
+    savedTheme = localStorage.getItem(STORAGE_KEY) || "light";
+  } catch {}
+  applyTheme(savedTheme);
+
+  if (btn) {
+    btn.addEventListener("click", () => {
+      const current = root.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      applyTheme(current === "dark" ? "light" : "dark");
+    });
+  }
+})();
+
+/* Cesta Personalizada */
+(function initCustomBasket() {
+  const pickEl = document.getElementById("cestaCatalogPick");
+  const dedInput = document.getElementById("cestaDedicacao");
+  const clearBtn = document.getElementById("cestaClearBtn");
+  const sendBtn = document.getElementById("cestaSendWhatsBtn");
+
+  function renderBasketCatalog() {
+    if (pickEl) pickEl.innerHTML = "";
+  }
+
+  window.onCatalogRendered = renderBasketCatalog;
+
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      if (dedInput) dedInput.value = "";
+      renderBasketCatalog();
+    });
+  }
+
+  if (sendBtn) {
+    sendBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      const dedicacao = dedInput ? dedInput.value.trim() : "";
+
+      const mensagem = [
+        "Olá, Andreia! Quero montar uma *Cesta Personalizada* na Pérolas Baby e combinar a embalagem e os valores com você:",
+        "• Itens da loja: a combinar com a loja",
+        dedicacao ? `• Dedicatória: "${dedicacao}"` : null,
+      ]
+        .filter(Boolean)
+        .join("\n");
+
+      logToAppsScript({
+        tipo: "Cesta Personalizada",
+        baseNome: "A combinar com a Andreia",
+        basePreco: 0,
+        itensEscolhidos: [],
+        dedicacao,
+        totalEstimado: 0,
+        whatsapp: WHATSAPP_NUMBER,
+        mensagem,
+      });
+
+      window.open(
+        `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensagem)}`,
+        "_blank",
+        "noopener,noreferrer"
+      );
+    });
+  }
+
+  renderBasketCatalog();
+})();
+
+closeCart();
+updateCartUI();
+loadCatalog();
