@@ -283,30 +283,140 @@ document.querySelectorAll("#generoFilters .chip").forEach((btn) => {
 
 /* Cesta Personalizada */
 (function initCustomBasket() {
+  const BASES = [
+    { id: "caixa-perola", nome: "Caixa Rígida Pérola" },
+    { id: "cesta-vime", nome: "Cesta de Vime com Laço" },
+    { id: "maleta-baby", nome: "Maleta Maternidade Luxo" },
+  ];
+
+  const basesEl = document.getElementById("cestaBases");
+  const pickEl = document.getElementById("cestaCatalogPick");
   const dedInput = document.getElementById("cestaDedicacao");
   const clearBtn = document.getElementById("cestaClearBtn");
   const sendBtn = document.getElementById("cestaSendWhatsBtn");
 
-  if (!sendBtn) return;
+  if (!basesEl || !pickEl || !sendBtn) return;
+
+  let selectedBase = BASES[0];
+  let basketItems = [];
+
+  function renderBases() {
+    basesEl.innerHTML = BASES.map((base) => {
+      const active = selectedBase && selectedBase.id === base.id ? "active" : "";
+      return `
+        <button type="button" class="cesta-base-card ${active}" data-base-id="${base.id}">
+          <span class="cesta-item-info">
+            <strong>${escapeHtml(base.nome)}</strong>
+            <span class="muted">Base / embalagem</span>
+          </span>
+        </button>
+      `;
+    }).join("");
+
+    basesEl.querySelectorAll(".cesta-base-card").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const found = BASES.find((b) => b.id === btn.dataset.baseId);
+        if (found) {
+          selectedBase = found;
+          renderBases();
+        }
+      });
+    });
+  }
+
+  function renderBasketCatalog() {
+    const source = Array.isArray(allProducts) ? allProducts : [];
+    if (!source.length) {
+      pickEl.innerHTML = `<p class="muted">Os itens da cesta aparecerão assim que o catálogo carregar.</p>`;
+      return;
+    }
+
+    pickEl.innerHTML = source
+      .map((p) => {
+        const inBasket = basketItems.find((i) => i.id === p.id);
+        const qtd = inBasket ? inBasket.qtd : 0;
+        return `
+          <div class="cesta-item-card">
+            <div class="cesta-item-info">
+              <strong>${escapeHtml(p.nome)}</strong>
+              <span class="muted">${escapeHtml(p.tamanhos || "A consultar")}</span>
+            </div>
+            <div class="qty-controls">
+              <button type="button" data-basket-delta="-1" data-id="${p.id}">-</button>
+              <span>${qtd}</span>
+              <button type="button" data-basket-delta="1" data-id="${p.id}">+</button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    pickEl.querySelectorAll("button[data-basket-delta]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = Number(btn.dataset.id);
+        const delta = Number(btn.dataset.basketDelta);
+        const prod = allProducts.find((p) => Number(p.id) === id);
+        if (!prod) return;
+
+        const existing = basketItems.find((i) => Number(i.id) === id);
+        if (existing) {
+          existing.qtd += delta;
+          if (existing.qtd <= 0) {
+            basketItems = basketItems.filter((i) => Number(i.id) !== id);
+          }
+        } else if (delta > 0) {
+          basketItems.push({
+            id: prod.id,
+            nome: prod.nome,
+            tamanhos: prod.tamanhos || "A consultar",
+            qtd: 1,
+          });
+        }
+
+        renderBasketCatalog();
+      });
+    });
+  }
+
+  const originalRenderProducts = window.renderProducts;
+  if (typeof originalRenderProducts === "function") {
+    window.renderProducts = function () {
+      originalRenderProducts();
+      renderBasketCatalog();
+    };
+  }
 
   if (clearBtn) {
     clearBtn.addEventListener("click", () => {
+      selectedBase = BASES[0];
+      basketItems = [];
       if (dedInput) dedInput.value = "";
+      renderBases();
+      renderBasketCatalog();
     });
   }
 
   sendBtn.addEventListener("click", () => {
     const dedicacao = dedInput ? dedInput.value.trim() : "";
+    const linhasItens = basketItems.map(
+      (item) => `  - ${item.qtd}x ${item.nome} (Tam: ${item.tamanhos})`
+    );
+
     const mensagem = [
-      "Olá, Andreia! Quero montar uma *Cesta Personalizada* na Pérolas Baby e combinar os valores com você.",
-      dedicacao ? `• Dedicatória / Dados: "${dedicacao}"` : "• Dedicatória / Dados: não informado",
-    ].join("\n");
+      "Olá, Andreia! Quero montar uma *Cesta Personalizada* na Pérolas Baby e combinar os valores com você:",
+      `• Base / Embalagem: ${selectedBase.nome}`,
+      "• Itens da loja:",
+      ...(linhasItens.length ? linhasItens : ["  - A definir com a loja"]),
+      dedicacao ? `• Dedicatória: "${dedicacao}"` : null,
+    ]
+      .filter(Boolean)
+      .join("\n");
 
     logToAppsScript({
       tipo: "Cesta Personalizada",
-      baseNome: "A combinar com a Andreia",
+      baseNome: selectedBase.nome,
       basePreco: 0,
-      itensEscolhidos: [],
+      itensEscolhidos: basketItems,
       dedicacao,
       totalEstimado: 0,
       whatsapp: WHATSAPP_NUMBER,
@@ -315,6 +425,9 @@ document.querySelectorAll("#generoFilters .chip").forEach((btn) => {
 
     window.location.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensagem)}`;
   });
+
+  renderBases();
+  renderBasketCatalog();
 })();
 
 updateCartUI();
