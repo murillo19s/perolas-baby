@@ -3,13 +3,23 @@ const SUPABASE_KEY = "sb_publishable_-ByQTFIQPUubL2UR5DrqjQ_SQvn7CoT";
 const WHATSAPP_NUMBER = "558981440357";
 const APPS_SCRIPT_WEBAPP_URL = ""; // Opcional: cole aqui a URL /exec do Apps Script
 
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sb =
+  window.supabase && typeof window.supabase.createClient === "function"
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+    : null;
 
 let allProducts = [];
 let selectedCategoria = "Todas";
 let selectedGenero = "Todos";
 let searchQuery = "";
-let cart = JSON.parse(localStorage.getItem("perolas_baby_cart") || "[]");
+let cart = [];
+
+try {
+  cart = JSON.parse(localStorage.getItem("perolas_baby_cart") || "[]");
+  if (!Array.isArray(cart)) cart = [];
+} catch {
+  cart = [];
+}
 
 const grid = document.getElementById("catalogGrid");
 const searchInput = document.getElementById("searchInput");
@@ -26,7 +36,22 @@ function formatBRL(value) {
   });
 }
 
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 async function loadCatalog() {
+  if (!grid) return;
+
+  if (!sb) {
+    grid.innerHTML = `<div class="empty-state">Catálogo em modo offline. Fale conosco no WhatsApp!</div>`;
+    return;
+  }
+
   try {
     const { data, error } = await sb
       .from("produtos")
@@ -35,7 +60,7 @@ async function loadCatalog() {
       .order("created_at", { ascending: false });
 
     if (error) throw error;
-    allProducts = data || [];
+    allProducts = Array.isArray(data) ? data : [];
     renderProducts();
   } catch (err) {
     console.error("Erro ao carregar produtos:", err);
@@ -61,9 +86,14 @@ function getFilteredProducts() {
 }
 
 function renderProducts() {
+  if (!grid) return;
   const items = getFilteredProducts();
+
   if (!items.length) {
     grid.innerHTML = `<div class="empty-state">Nenhum produto encontrado para esse filtro. Fale conosco no WhatsApp!</div>`;
+    if (typeof window.onCatalogRendered === "function") {
+      window.onCatalogRendered();
+    }
     return;
   }
 
@@ -73,7 +103,7 @@ function renderProducts() {
       return `
         <article class="card">
           <div class="card-img-wrap">
-            <img src="${img}" alt="${escapeHtml(p.nome)}" loading="lazy" onerror="this.src='catalogo/imagens/fundo.jpeg'" />
+            <img src="${escapeHtml(img)}" alt="${escapeHtml(p.nome)}" loading="lazy" onerror="this.src='catalogo/imagens/fundo.jpeg'" />
             <span class="tag-gender">${escapeHtml(p.genero || "Unissex")}</span>
           </div>
           <div class="card-body">
@@ -83,33 +113,31 @@ function renderProducts() {
             <p class="card-sizes">Tamanhos: <strong>${escapeHtml(p.tamanhos || "A consultar")}</strong></p>
             <div class="card-footer">
               <strong class="card-price">${formatBRL(p.preco)}</strong>
-              <button class="btn btn-gold" onclick="addToCart(${p.id})">Adicionar</button>
+              <button type="button" class="btn btn-gold" onclick="addToCart(${p.id})">Adicionar</button>
             </div>
           </div>
         </article>
       `;
     })
     .join("");
-}
 
-function escapeHtml(str) {
-  return String(str || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+  if (typeof window.onCatalogRendered === "function") {
+    window.onCatalogRendered();
+  }
 }
 
 function saveCart() {
-  localStorage.setItem("perolas_baby_cart", JSON.stringify(cart));
+  try {
+    localStorage.setItem("perolas_baby_cart", JSON.stringify(cart));
+  } catch {}
   updateCartUI();
 }
 
 window.addToCart = function (productId) {
-  const product = allProducts.find((p) => p.id === productId);
+  const product = allProducts.find((p) => Number(p.id) === Number(productId));
   if (!product) return;
 
-  const existing = cart.find((item) => item.id === productId);
+  const existing = cart.find((item) => Number(item.id) === Number(productId));
   if (existing) {
     existing.qtd += 1;
   } else {
@@ -127,11 +155,11 @@ window.addToCart = function (productId) {
 };
 
 window.changeQty = function (productId, delta) {
-  const item = cart.find((i) => i.id === productId);
+  const item = cart.find((i) => Number(i.id) === Number(productId));
   if (!item) return;
   item.qtd += delta;
   if (item.qtd <= 0) {
-    cart = cart.filter((i) => i.id !== productId);
+    cart = cart.filter((i) => Number(i.id) !== Number(productId));
   }
   saveCart();
 };
@@ -140,8 +168,10 @@ function updateCartUI() {
   const totalQtd = cart.reduce((acc, i) => acc + i.qtd, 0);
   const totalPrice = cart.reduce((acc, i) => acc + i.preco * i.qtd, 0);
 
-  cartCountEl.textContent = totalQtd;
-  cartTotalEl.textContent = formatBRL(totalPrice);
+  if (cartCountEl) cartCountEl.textContent = totalQtd;
+  if (cartTotalEl) cartTotalEl.textContent = formatBRL(totalPrice);
+
+  if (!cartItemsEl) return;
 
   if (!cart.length) {
     cartItemsEl.innerHTML = `<p class="empty-cart">Sua sacolinha está vazia.</p>`;
@@ -152,14 +182,14 @@ function updateCartUI() {
     .map(
       (item) => `
       <div class="cart-item">
-        <img src="${item.imagem}" alt="${escapeHtml(item.nome)}" onerror="this.src='catalogo/imagens/fundo.jpeg'" />
+        <img src="${escapeHtml(item.imagem)}" alt="${escapeHtml(item.nome)}" onerror="this.src='catalogo/imagens/fundo.jpeg'" />
         <div class="cart-item-info">
           <strong>${escapeHtml(item.nome)}</strong>
           <span>${formatBRL(item.preco)} • Tam: ${escapeHtml(item.tamanhos)}</span>
           <div class="qty-controls">
-            <button onclick="changeQty(${item.id}, -1)">-</button>
+            <button type="button" onclick="changeQty(${item.id}, -1)">-</button>
             <span>${item.qtd}</span>
-            <button onclick="changeQty(${item.id}, 1)">+</button>
+            <button type="button" onclick="changeQty(${item.id}, 1)">+</button>
           </div>
         </div>
       </div>
@@ -169,13 +199,13 @@ function updateCartUI() {
 }
 
 function openCart() {
-  cartDrawer.classList.remove("hidden");
-  cartOverlay.classList.remove("hidden");
+  if (cartDrawer) cartDrawer.classList.remove("hidden");
+  if (cartOverlay) cartOverlay.classList.remove("hidden");
 }
 
 function closeCart() {
-  cartDrawer.classList.add("hidden");
-  cartOverlay.classList.add("hidden");
+  if (cartDrawer) cartDrawer.classList.add("hidden");
+  if (cartOverlay) cartOverlay.classList.add("hidden");
 }
 
 function logToAppsScript(payload) {
@@ -193,42 +223,50 @@ function logToAppsScript(payload) {
   }).catch(() => {});
 }
 
-document.getElementById("cartFloatBtn").addEventListener("click", openCart);
-document.getElementById("closeCartBtn").addEventListener("click", closeCart);
-cartOverlay.addEventListener("click", closeCart);
+const cartFloatBtn = document.getElementById("cartFloatBtn");
+const closeCartBtn = document.getElementById("closeCartBtn");
+const sendWhatsBtn = document.getElementById("sendWhatsBtn");
 
-document.getElementById("sendWhatsBtn").addEventListener("click", () => {
-  if (!cart.length) {
-    alert("Sua sacolinha está vazia!");
-    return;
-  }
+if (cartFloatBtn) cartFloatBtn.addEventListener("click", openCart);
+if (closeCartBtn) closeCartBtn.addEventListener("click", closeCart);
+if (cartOverlay) cartOverlay.addEventListener("click", closeCart);
 
-  const lines = cart.map(
-    (i) => `• ${i.qtd}x ${i.nome} (Tam: ${i.tamanhos}) - ${formatBRL(i.preco * i.qtd)}`
-  );
-  const total = cart.reduce((acc, i) => acc + i.preco * i.qtd, 0);
-  const msg = `Olá, Pérolas Baby! Gostaria de fazer este pedido:\n\n${lines.join(
-    "\n"
-  )}\n\nTotal estimado: ${formatBRL(total)}`;
+if (sendWhatsBtn) {
+  sendWhatsBtn.addEventListener("click", () => {
+    if (!cart.length) {
+      alert("Sua sacolinha está vazia!");
+      return;
+    }
 
-  logToAppsScript({
-    tipo: "Pedido Sacolinha",
-    baseNome: "",
-    basePreco: 0,
-    itensEscolhidos: cart,
-    dedicacao: "",
-    totalEstimado: total,
-    whatsapp: WHATSAPP_NUMBER,
-    mensagem: msg,
+    const lines = cart.map(
+      (i) => `• ${i.qtd}x ${i.nome} (Tam: ${i.tamanhos}) - ${formatBRL(i.preco * i.qtd)}`
+    );
+    const total = cart.reduce((acc, i) => acc + i.preco * i.qtd, 0);
+    const msg = `Olá, Pérolas Baby! Gostaria de fazer este pedido:\n\n${lines.join(
+      "\n"
+    )}\n\nTotal estimado: ${formatBRL(total)}`;
+
+    logToAppsScript({
+      tipo: "Pedido Sacolinha",
+      baseNome: "",
+      basePreco: 0,
+      itensEscolhidos: cart,
+      dedicacao: "",
+      totalEstimado: total,
+      whatsapp: WHATSAPP_NUMBER,
+      mensagem: msg,
+    });
+
+    window.location.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
   });
+}
 
-  window.location.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
-});
-
-searchInput.addEventListener("input", (e) => {
-  searchQuery = e.target.value;
-  renderProducts();
-});
+if (searchInput) {
+  searchInput.addEventListener("input", (e) => {
+    searchQuery = e.target.value;
+    renderProducts();
+  });
+}
 
 document.querySelectorAll("#categoriaFilters .chip").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -261,7 +299,9 @@ document.querySelectorAll("#generoFilters .chip").forEach((btn) => {
   function applyTheme(theme) {
     const safeTheme = theme === "dark" ? "dark" : "light";
     root.setAttribute("data-theme", safeTheme);
-    localStorage.setItem(STORAGE_KEY, safeTheme);
+    try {
+      localStorage.setItem(STORAGE_KEY, safeTheme);
+    } catch {}
     if (btn) {
       btn.textContent = safeTheme === "dark" ? "☀️" : "🌙";
       btn.setAttribute(
@@ -271,7 +311,11 @@ document.querySelectorAll("#generoFilters .chip").forEach((btn) => {
     }
   }
 
-  applyTheme(localStorage.getItem(STORAGE_KEY) || "light");
+  let savedTheme = "light";
+  try {
+    savedTheme = localStorage.getItem(STORAGE_KEY) || "light";
+  } catch {}
+  applyTheme(savedTheme);
 
   if (btn) {
     btn.addEventListener("click", () => {
@@ -301,7 +345,7 @@ document.querySelectorAll("#generoFilters .chip").forEach((btn) => {
 
     pickEl.innerHTML = source
       .map((p) => {
-        const inBasket = basketItems.find((i) => i.id === p.id);
+        const inBasket = basketItems.find((i) => Number(i.id) === Number(p.id));
         const qtd = inBasket ? inBasket.qtd : 0;
         return `
           <div class="cesta-item-card">
@@ -346,13 +390,7 @@ document.querySelectorAll("#generoFilters .chip").forEach((btn) => {
     });
   }
 
-  const originalRenderProducts = window.renderProducts;
-  if (typeof originalRenderProducts === "function") {
-    window.renderProducts = function () {
-      originalRenderProducts();
-      renderBasketCatalog();
-    };
-  }
+  window.onCatalogRendered = renderBasketCatalog;
 
   if (clearBtn) {
     clearBtn.addEventListener("click", () => {
@@ -394,5 +432,6 @@ document.querySelectorAll("#generoFilters .chip").forEach((btn) => {
   renderBasketCatalog();
 })();
 
+closeCart();
 updateCartUI();
 loadCatalog();
