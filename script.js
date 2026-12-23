@@ -283,46 +283,14 @@ document.querySelectorAll("#generoFilters .chip").forEach((btn) => {
 
 /* Cesta Personalizada */
 (function initCustomBasket() {
-  const BASES = [
-    { id: "caixa-perola", nome: "Caixa Rígida Pérola" },
-    { id: "cesta-vime", nome: "Cesta de Vime com Laço" },
-    { id: "maleta-baby", nome: "Maleta Maternidade Luxo" },
-  ];
-
-  const basesEl = document.getElementById("cestaBases");
   const pickEl = document.getElementById("cestaCatalogPick");
   const dedInput = document.getElementById("cestaDedicacao");
   const clearBtn = document.getElementById("cestaClearBtn");
   const sendBtn = document.getElementById("cestaSendWhatsBtn");
 
-  if (!basesEl || !pickEl || !sendBtn) return;
+  if (!pickEl || !sendBtn) return;
 
-  let selectedBase = BASES[0];
   let basketItems = [];
-
-  function renderBases() {
-    basesEl.innerHTML = BASES.map((base) => {
-      const active = selectedBase && selectedBase.id === base.id ? "active" : "";
-      return `
-        <button type="button" class="cesta-base-card ${active}" data-base-id="${base.id}">
-          <span class="cesta-item-info">
-            <strong>${escapeHtml(base.nome)}</strong>
-            <span class="muted">Base / embalagem</span>
-          </span>
-        </button>
-      `;
-    }).join("");
-
-    basesEl.querySelectorAll(".cesta-base-card").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const found = BASES.find((b) => b.id === btn.dataset.baseId);
-        if (found) {
-          selectedBase = found;
-          renderBases();
-        }
-      });
-    });
-  }
 
   function renderBasketCatalog() {
     const source = Array.isArray(allProducts) ? allProducts : [];
@@ -388,10 +356,8 @@ document.querySelectorAll("#generoFilters .chip").forEach((btn) => {
 
   if (clearBtn) {
     clearBtn.addEventListener("click", () => {
-      selectedBase = BASES[0];
       basketItems = [];
       if (dedInput) dedInput.value = "";
-      renderBases();
       renderBasketCatalog();
     });
   }
@@ -403,8 +369,7 @@ document.querySelectorAll("#generoFilters .chip").forEach((btn) => {
     );
 
     const mensagem = [
-      "Olá, Andreia! Quero montar uma *Cesta Personalizada* na Pérolas Baby e combinar os valores com você:",
-      `• Base / Embalagem: ${selectedBase.nome}`,
+      "Olá, Andreia! Quero montar uma *Cesta Personalizada* na Pérolas Baby e combinar a embalagem e os valores com você:",
       "• Itens da loja:",
       ...(linhasItens.length ? linhasItens : ["  - A definir com a loja"]),
       dedicacao ? `• Dedicatória: "${dedicacao}"` : null,
@@ -414,7 +379,7 @@ document.querySelectorAll("#generoFilters .chip").forEach((btn) => {
 
     logToAppsScript({
       tipo: "Cesta Personalizada",
-      baseNome: selectedBase.nome,
+      baseNome: "A combinar com a Andreia",
       basePreco: 0,
       itensEscolhidos: basketItems,
       dedicacao,
@@ -426,7 +391,6 @@ document.querySelectorAll("#generoFilters .chip").forEach((btn) => {
     window.location.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensagem)}`;
   });
 
-  renderBases();
   renderBasketCatalog();
 })();
 
