@@ -1,7 +1,7 @@
 const SUPABASE_URL = "https://xofnyiuqxniousftzfmm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_-ByQTFIQPUubL2UR5DrqjQ_SQvn7CoT";
 const WHATSAPP_NUMBER = "558981440357";
-const APPS_SCRIPT_WEBAPP_URL = "";
+const APPS_SCRIPT_WEBAPP_URL = ""; // Opcional: cole aqui a URL /exec do Apps Script
 
 const sb =
   window.supabase && typeof window.supabase.createClient === "function"
@@ -277,7 +277,7 @@ if (sendWhatsBtn) {
       mensagem: msg,
     });
 
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+    window.location.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
   });
 }
 
@@ -351,7 +351,9 @@ document.addEventListener("click", (e) => {
   const pickEl = document.getElementById("cestaCatalogPick");
   const dedInput = document.getElementById("cestaDedicacao");
   const clearBtn = document.getElementById("cestaClearBtn");
-  const sendBtn = document.getElementById("cestaSendWhatsBtn");
+  const sendBtn =
+    document.getElementById("cestaSendWhatsBtn") ||
+    document.querySelector(".cesta-actions .btn-whats, .cesta-actions .btn-gold");
 
   function renderBasketCatalog() {
     if (pickEl) pickEl.innerHTML = "";
@@ -390,11 +392,8 @@ document.addEventListener("click", (e) => {
         mensagem,
       });
 
-      window.open(
-        `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensagem)}`,
-        "_blank",
-        "noopener,noreferrer"
-      );
+      const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensagem)}`;
+      window.location.href = url;
     });
   }
 
