@@ -1,0 +1,15 @@
+{
+  "loja": "Pérolas Baby",
+  "whatsapp": "558981440357",
+  "itens": [
+    {
+      "id": 1,
+      "nome": "",
+      "categoria": "Roupinhas",
+      "descricao": "",
+      "tamanhos": "",
+      "preco": 0,
+      "imagem": "catalogo/imagens/exemplo.jpg"
+    }
+  ]
+}

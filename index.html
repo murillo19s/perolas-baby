@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pérolas Baby | Catálogo Online</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Quicksand:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <a href="#" class="brand">
+        <img
+          src="catalogo/imagens/logo.jpg"
+          alt="Pérolas Baby"
+          class="brand-logo"
+          onerror="this.style.display='none'"
+        />
+        <div class="brand-text">
+          <h1>Pérolas Baby</h1>
+          <span>@perolasbaby8308</span>
+        </div>
+      </a>
+      <div class="header-actions">
+        <a
+          class="btn-link btn-insta"
+          href="https://instagram.com/perolasbaby8308"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>Instagram</span>
+        </a>
+        <a
+          class="btn-link btn-wpp"
+          href="https://wa.me/558981440357"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>WhatsApp</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <div class="search-wrap">
+    <input
+      id="searchInput"
+      type="text"
+      class="search-input"
+      placeholder="Buscar roupinha, sapatinho ou acessório..."
+    />
+  </div>
+
+  <section class="hero">
+    <div class="hero-card">
+      <div class="hero-badge">Catálogo Oficial • Prévia</div>
+      <h2>Um mundo de fofura para os pequenos!</h2>
+      <p>
+        Roupinhas, calçados e acessórios escolhidos com amor em cada detalhe.
+        Monte sua sacolinha e finalize o pedido direto pelo WhatsApp.
+      </p>
+    </div>
+  </section>
+
+  <nav class="filters" aria-label="Categorias">
+    <button class="filter-btn active" data-cat="Todos">Todos</button>
+    <button class="filter-btn" data-cat="Roupinhas">Roupinhas</button>
+    <button class="filter-btn" data-cat="Calçados">Calçados</button>
+    <button class="filter-btn" data-cat="Acessórios">Acessórios</button>
+  </nav>
+
+  <main id="catalog" class="catalog"></main>
+
+  <button id="bagFab" class="bag-fab">
+    Sacola <span id="bagCount" class="bag-count">0</span>
+  </button>
+
+  <div id="overlay" class="overlay">
+    <div class="drawer">
+      <div class="drawer-header">
+        <h3>Sua Sacolinha</h3>
+        <button id="closeBag" class="close-btn" aria-label="Fechar">×</button>
+      </div>
+      <div id="bagItems" class="bag-items"></div>
+      <div class="drawer-footer">
+        <div class="total-row">
+          <span>Total estimado</span>
+          <span id="bagTotal">R$ 0,00</span>
+        </div>
+        <button id="checkoutBtn" class="btn-checkout">
+          Enviar Pedido no WhatsApp
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>
+      <strong>Pérolas Baby</strong> • Siga no Instagram:
+      <a href="https://instagram.com/perolasbaby8308" target="_blank" rel="noopener noreferrer">@perolasbaby8308</a>
+    </p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
