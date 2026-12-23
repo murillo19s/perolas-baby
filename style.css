@@ -352,3 +352,53 @@ html[data-theme="dark"] body.admin-body {
     padding-right: 0;
   }
 }
+/* Fundo com escala natural e borda infinita suavizada */
+body {
+  position: relative;
+  background-color: var(--bg-soft, #fdf6f8);
+  background-image: none;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("catalogo/imagens/fundo.jpeg");
+  background-repeat: no-repeat;
+  background-position: center top;
+  background-size: min(1120px, 94vw) auto;
+  opacity: 0.92;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%),
+    linear-gradient(to bottom, #000 78%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%),
+    linear-gradient(to bottom, #000 78%, transparent 100%);
+  mask-composite: intersect;
+}
+
+[data-theme="dark"] body {
+  background-color: #161318;
+}
+
+[data-theme="dark"] body::before {
+  opacity: 0.28;
+  filter: saturate(0.85) contrast(1.05);
+}
+
+@media (max-width: 768px) {
+  body::before {
+    background-size: 100% auto;
+    background-position: center 72px;
+    -webkit-mask-image:
+      linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%),
+      linear-gradient(to bottom, #000 72%, transparent 100%);
+    mask-image:
+      linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%),
+      linear-gradient(to bottom, #000 72%, transparent 100%);
+  }
+}
